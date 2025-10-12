@@ -17,7 +17,9 @@
 #include <string.h>
 #include <inttypes.h>
 
+#include <csqc/lex.h>
 #include <csqc/endl.h>
+#include <csqc/parse.h>
 #include <csqc/numeric.h>
 
 /* ... */
@@ -58,6 +60,12 @@ int main(int argc, const char *argv[])
 
 /* ... */
 	csqc_numeric_uint8_t *pl_output_file_buffer = NULL;
+
+/* ... */
+	csqc_numeric_uintmax_t l_memory_buffer_size = 0;
+
+/* ... */
+	csqc_numeric_uint8_t *pl_memory_buffer = NULL;
 
 /* ... */
 	csqc_numeric_uint_t l_i = 1;
@@ -112,7 +120,7 @@ int main(int argc, const char *argv[])
 	fseek(pl_source_file_handle, 0, SEEK_SET);
 
 /* ... */
-	pl_source_file_buffer = (csqc_numeric_uint8_t *)malloc((size_t)l_source_file_size * sizeof(csqc_numeric_uint8_t));
+	pl_source_file_buffer = (csqc_numeric_uint8_t *)malloc((csqc_numeric_uintmax_t)l_source_file_size * sizeof(csqc_numeric_uint8_t) + 1);
 
 /* ... */
 	if(pl_source_file_buffer == NULL)
@@ -125,7 +133,10 @@ int main(int argc, const char *argv[])
 	}
 
 /* ... */
-	fread(pl_source_file_buffer, sizeof(csqc_numeric_uint8_t), (size_t)l_source_file_size, pl_source_file_handle);
+	fread(pl_source_file_buffer, sizeof(csqc_numeric_uint8_t), (csqc_numeric_uintmax_t)l_source_file_size, pl_source_file_handle);
+
+/* ... */
+	pl_source_file_buffer[l_source_file_size] = '\0';
 
 /* ... */
 	fclose(pl_source_file_handle);
@@ -134,10 +145,126 @@ int main(int argc, const char *argv[])
 	fprintf(stderr, "debug: Read %ju bytes from file `%s`." ENDL, l_source_file_size, pl_source_file_name_string);
 
 /* ... */
+	csqc_numeric_uintmax_t l_token_buffer_size = 0;
+
+/* ... */
+	csqc_token_t *pl_token_buffer = NULL;
+
+/* ... */
+	if(csqc_lex_main(&l_memory_buffer_size, &pl_memory_buffer, l_source_file_size, pl_source_file_buffer, &l_token_buffer_size, &pl_token_buffer) != 0)
+	{
+/* ... */
+		fprintf(stderr, "error: An error occurred while performing a lexical analysis of the source file `%s`!" ENDL, pl_source_file_name_string);
+
+/* ... */
+		free(pl_source_file_buffer);
+
+/* ... */
+		return -1;
+	}
+
+/* ... */
 	free(pl_source_file_buffer);
 
 /* ... */
-	l_source_file_size = 0;
+	fprintf(stderr, "debug: Lexical analysis finished, %ju token(s) discovered." ENDL, l_token_buffer_size);
+
+/* ... */
+	for(csqc_numeric_uintmax_t l_i = 0; l_i < l_token_buffer_size; l_i++)
+	{
+/* ... */
+		csqc_token_t l_token = pl_token_buffer[l_i];
+
+/* ... */
+		switch (l_token.t_type >> 4)
+		{
+/* ... */
+			case CSQC_TOKEN_PREFIX_KEYWORD:
+			{
+/* ... */
+				fprintf(stderr, "debug: Token %ju is keyword `%.*s`." ENDL, l_i, (int)strlen((const char *)pg_keyword_string_buffer[l_token.t_keyword_value]), (const char *)pg_keyword_string_buffer[l_token.t_keyword_value]);
+
+/* ... */
+				break;
+			}
+
+/* ... */
+			case CSQC_TOKEN_PREFIX_SYMBOL:
+			{
+/* ... */
+				fprintf(stderr, "debug: Token %ju is symbol `%.*s`." ENDL, l_i, (int)strlen((const char *)pg_symbol_string_buffer[l_token.t_symbol_value]), (const char *)pg_symbol_string_buffer[l_token.t_symbol_value]);
+
+/* ... */
+				break;
+			}
+
+/* ... */
+			case CSQC_TOKEN_PREFIX_INTEGER_LITERAL:
+			{
+/* ... */
+				fprintf(stderr, "debug: Token %ju is integer `0x", l_i);
+
+/* ... */
+				for(csqc_numeric_uintmax_t l_j = 0; l_j < l_token.t_int_value.t_value_buffer_size; l_j++) printf("%02X", l_token.t_int_value.pt_value_buffer[l_j]);
+
+/* ... */
+				fprintf(stderr, "`." ENDL);
+
+/* ... */
+				break;
+			}
+
+/* ... */
+			case CSQC_TOKEN_PREFIX_CHARACTER_LITERAL:
+			{
+/* ... */
+				fprintf(stderr, "debug: Token %ju is character `%c`." ENDL, l_i, l_token.t_char_value);
+
+/* ... */
+				break;
+			}
+
+/* ... */
+			case CSQC_TOKEN_PREFIX_STRING_LITERAL:
+			{
+/* ... */
+				fprintf(stderr, "debug: Token %ju is string `%.*s`." ENDL, l_i, (int)l_token.t_string8_value.t_value_buffer_size, (const char *)l_token.t_string8_value.pt_value_buffer);
+
+/* ... */
+				break;
+			}
+
+/* ... */
+			case CSQC_TOKEN_PREFIX_IDENTIFIER:
+			{
+/* ... */
+				fprintf(stderr, "debug: Token %ju is identifier `%.*s`." ENDL, l_i, (int)l_token.t_identifier_value.t_value_buffer_size, (const char *)l_token.t_identifier_value.pt_value_buffer);
+
+/* ... */
+				break;
+			}
+
+/* ... */
+			default:
+			{
+/* ... */
+				fprintf(stderr, "debug: Token %ju is unknown." ENDL, l_i);
+
+/* ... */
+				break;
+			}
+		}
+	}
+
+/* ... */
+	if(csqc_parse_main(&l_memory_buffer_size, &pl_memory_buffer, l_token_buffer_size, pl_token_buffer) != 0)
+	{
+/* ... */
+		fprintf(stderr, "error: An error occurred while performing a parsing of the source file `%s`!" ENDL, pl_source_file_name_string);
+
+/* ... */
+		return -1;
+	}
 
 /* ... */
 	pl_output_file_handle = fopen((char *)pl_output_file_name_string, "wb");
@@ -154,6 +281,12 @@ int main(int argc, const char *argv[])
 
 /* ... */
 	fclose(pl_output_file_handle);
+
+/* ... */
+	free(pl_memory_buffer);
+
+/* ... */
+	free(pl_token_buffer);
 
 /* ... */
 	return 0;
