@@ -3,5 +3,10 @@
 	"files.exclude": {
 		"**/*.o": true
 	},
-	"editor.rulers": [80]
+	"editor.rulers": [80],
+	"github.copilot.enable": {
+		"*": false,
+		"plaintext": false,
+		"markdown": false
+	}
 }

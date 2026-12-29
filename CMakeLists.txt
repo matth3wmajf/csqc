@@ -6,7 +6,7 @@
 #	888    888       d88P"     
 #	Y88b  d88P       888"      
 #	 "Y8888P"        888888888 
-#	Copyright (C) 2024-2025, Matthew E. Majfud-Wilinski. All Rights Reserved. 
+#	Copyright (C) 2024-2026, Matthew E. Majfud-Wilinski. All Rights Reserved. 
 
 # ... 
 cmake_minimum_required(VERSION 3.10)
